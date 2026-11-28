@@ -2,19 +2,12 @@
 
 @setup
 # Base URL for the API (development mode)
-# Usa localhost:3000 ya que el contenedor Docker usa el nombre de servicio "backend"
-# pero en desarrollo local apuntamos al host directamente.
 BASE_URL=http://localhost:3000
 
 # Frontend origin for CSRF Origin check
 FRONTEND_URL=http://localhost:3001
 
-# ============================================================
-# 1. Autenticación - Obtener sesión (login)
-# ============================================================
-# Esta petición inicia sesión y establece las cookies httpOnly (access_token, refresh_token).
-# También el servidor establece la cookie csrf_token (no httpOnly, legible por JS).
-
+### 1. Login - Obtener sesión
 POST {{BASE_URL}}/api/auth/login
 Content-Type: application/json
 
@@ -23,45 +16,10 @@ Content-Type: application/json
   "password": "supersecret123"
 }
 
-###
-
-# ============================================================
-# 2. Obtener el token CSRF de la respuesta
-# ============================================================
-# El guard CsrfGuard llama a ensureCsrfCookie que:
-# 1. Verifica si ya hay una cookie csrf_token en la petición
-# 2. Si no, genera una nueva y la adjunta a la respuesta
-# 3. Devuelve el token para usarlo en la cabecera X-CSRF-Token
-#
-# Nota: En httpie/curl, el paso 2 ocurre automáticamente al leer la respuesta.
-# Guardaremos el valor de la cookie csrf_token de la respuesta para usarlo después.
-
-# El cliente debe:
-# 1. Enviar las credenciales (cookies) con la petición
-# 2. Leer la cookie csrf_token de la respuesta
-# 3. Enviar X-CSRF-Token = valor de la cookie en todas las mutaciones
-
-###
-
-# ============================================================
-# 3. Ver perfil del usuario autenticado
-# ============================================================
+### 2. Ver perfil del usuario
 GET {{BASE_URL}}/api/auth/me
-Authorization: Bearer <access_token_del_body_o_saber_que_va_en_cookie>
 
-# El guard JWT (jwt-auth.guard) lee la cookie `access_token` del lado del servidor.
-# En requests.http con --cookies, la cookie viaja automáticamente.
-
-###
-
-# ============================================================
-# 4. Crear un hogar (necesita CSRF token)
-# ============================================================
-# Esta es una mutación POST que requiere:
-# - Cookie `access_token` (enviada automáticamente si usamos --cookies)
-# - Cabecera `X-CSRF-Token` con el valor de la cookie `csrf_token`
-# - Cabecera `Origin` = http://localhost:3001 (el CORS lo validará)
-
+### 3. Crear un hogar (requiere CSRF token)
 POST {{BASE_URL}}/api/households
 Content-Type: application/json
 
@@ -69,28 +27,18 @@ Content-Type: application/json
   "name": "Casa de Antonio",
   "timeZone": "Europe/Madrid"
 }
-# X-CSRF-Token: {{csrf_token}}
+# X-CSRF-Token: <valor_del_csrf_token de la respuesta del login>
 
-###
-
-# ============================================================
-# 5. Unirse a un hogar con código
-# ============================================================
+### 4. Unirse a un hogar con código
 POST {{BASE_URL}}/api/households/join
 Content-Type: application/json
 
 {
   "code": "ABC123"
 }
-# X-CSRF-Token: {{csrf_token}}
+# X-CSRF-Token: <valor_del_csrf_token>
 
-###
-
-# ============================================================
-# 6. Crear una receta en un hogar
-# ============================================================
-# PUT/POST a household/recipes requiere CSRF token y householdId
-
+### 5. Crear una receta en un hogar
 POST {{BASE_URL}}/api/households/{{householdId}}/recipes
 Content-Type: application/json
 
@@ -102,37 +50,22 @@ Content-Type: application/json
   "difficulty": "media",
   "imageUrl": null
 }
-# X-CSRF-Token: {{csrf_token}}
+# X-CSRF-Token: <valor_del_csrf_token>
 
-# Donde {{householdId}} es el ID del hogar creado anteriormente.
-
-###
-
-# ============================================================
-# 7. Actualizar una receta (PATCH)
-# ============================================================
+### 6. Actualizar una receta (PATCH)
 PATCH {{BASE_URL}}/api/households/{{householdId}}/recipes/{{recipeId}}
 Content-Type: application/json
 
 {
-  "name": "Pollo al curry actualizado",
-  "description": "Actualización de la receta"
+  "name": "Pollo al curry actualizado"
 }
-# X-CSRF-Token: {{csrf_token}}
+# X-CSRF-Token: <valor_del_csrf_token>
 
-###
-
-# ============================================================
-# 8. Eliminar una receta
-# ============================================================
+### 7. Eliminar una receta
 DELETE {{BASE_URL}}/api/households/{{householdId}}/recipes/{{recipeId}}
-# X-CSRF-Token: {{csrf_token}}
+# X-CSRF-Token: <valor_del_csrf_token>
 
-###
-
-# ============================================================
-# 9. Subir imagen de receta
-# ============================================================
+### 8. Subir imagen de receta
 POST {{BASE_URL}}/api/media/upload-url
 Content-Type: application/json
 
@@ -140,51 +73,15 @@ Content-Type: application/json
   "filename": "recipe-image.jpg",
   "mimeType": "image/jpeg"
 }
-# X-CSRF-Token: {{csrf_token}}
+# X-CSRF-Token: <valor_del_csrf_token>
 
-###
-
-# ============================================================
-# 10. Cerrar sesión
-# ============================================================
+### 9. Cerrar sesión
 POST {{BASE_URL}}/api/auth/logout
-# X-CSRF-Token: {{csrf_token}}
+# X-CSRF-Token: <valor_del_csrf_token>
 
-###
-
-# ============================================================
-# Notas sobre el flujo de trabajo
-# ============================================================
-#
+### Notas sobre el flujo de trabajo
 # Flujo completo:
-# 1. Ejecutar el login (Petición 1) - esto establece las cookies httpOnly
-#    Las cookies se guardan automáticamente en el cliente HTTP cuando usamos --cookies
-#
-# 2. La respuesta del login incluye la cookie `csrf_token` (no httpOnly, legible por JS)
-#    Copiar el valor de esa cookie para usarlo en los siguientes pasos
-#
-# 3. Todas las peticiones mutantes (POST/PUT/PATCH/DELETE) deben incluir:
-#    - Las cookies (access_token, csrf_token) enviadas automáticamente
-#    - La cabecera `X-CSRF-Token` con el valor de la cookie `csrf_token`
-#    - La cabecera `Origin: http://localhost:3001` (añadida automáticamente por muchos clientes
-#      cuando las credentials son true, pero podemos especificarla explícitamente si es necesario)
-#
-# 4. El guard CsrfGuard hace doble validación:
-#    a. Origin debe ser http://localhost:3001 (bloquea cross-site desde otros dominios)
-#    b. La cookie `csrf_token` debe coincidir exactamente con la cabecera `X-CSRF-Token`
-#       (patrón "double submit" - el atacante no puede leer la cookie por CORS)
-#
-# Comandos de ejemplo:
-#  # Con curl (con cookies automáticas):
-#  curl -b cookies.txt -c cookies.txt -X POST \
-#    -H "Content-Type: application/json" \
-#    -H "X-CSRF-Token: <valor_del_csrf_token>" \
-#    -d '{"email":"antonio@example.com","password":"supersecret123"}' \
-#    http://localhost:3000/api/auth/login
-#
-#  # Con HTTPie:
-#  http POST http://localhost:3000/api/auth/login email=antonio@example.com password=supersecret123 \
-#    "X-CSRF-Token: {{csrf_token}}"
-#
-#  # La cookie csrf_token se obtiene de la respuesta del login
-#  # Y se pasa en todas las siguientes peticiones
+# 1. Ejecutar el login - esto establece las cookies httpOnly (access_token, refresh_token)
+# 2. La respuesta incluye la cookie csrf_token (no httpOnly, legible por JS)
+# 3. Todas las peticiones mutantes deben incluir X-CSRF-Token con el valor de la cookie csrf_token
+# 4. El guard CsrfGuard valida: Origin = http://localhost:3001 y cookie csrf_token = header X-CSRF-Token
