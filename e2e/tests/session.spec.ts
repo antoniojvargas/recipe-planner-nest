@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { addCsrfCookie } from './helpers/data';
 
 const apiURL = process.env.E2E_API_URL ?? 'http://localhost:3000';
 const origin = 'http://localhost:3001';
@@ -159,4 +160,42 @@ test('refresca la sesión de forma transparente y la cierra al reutilizar un ref
   await expect(page).toHaveURL(/\/login/, { timeout: 15_000 });
   await expect(page.getByText('Correo electrónico')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible();
+});
+
+test('la sesión sobrevive a un rato de inactividad y el cierre posterior la revoca', async ({
+  page,
+}) => {
+  const context = page.context();
+  await register(page);
+  // El cliente del navegador necesita leerla: no puede ser `httpOnly`.
+  await addCsrfCookie(context);
+
+  // Si la cookie caducara con el JWT, el navegador la borraría y nadie intentaría renovar.
+  const access = (await context.cookies()).find((cookie) => cookie.name === 'access_token');
+  expect(access?.expires).toBeGreaterThan(Date.now() / 1000 + 29 * 24 * 60 * 60);
+
+  // Petición desde una página que llevaba abierta más de 15 minutos. Esta vista no abre
+  // sockets: con la red en reposo el formulario ya está hidratado.
+  await page.goto('/pantry', { waitUntil: 'networkidle' });
+  await setExpiredAccessToken(context);
+  const refreshed = page.waitForResponse((response) =>
+    response.url().endsWith('/api/auth/refresh'),
+  );
+  await page.getByLabel('Producto').fill('Arroz');
+  await page.getByRole('button', { name: 'Añadir a la despensa' }).click();
+  expect((await refreshed).status()).toBe(204);
+  await expect(page.getByRole('button', { name: /quitar.*arroz/i })).toBeVisible();
+
+  // Navegar sin la cookie CSRF, que también caduca.
+  await setExpiredAccessToken(context);
+  await context.clearCookies({ name: 'csrf_token' });
+  await page.goto('/settings');
+  await expect(page.getByRole('heading', { name: 'Hogar y sesión' })).toBeVisible();
+
+  // Cerrar sesión con el access token caducado revoca también el refresh en el servidor.
+  await setExpiredAccessToken(context);
+  const lastRefresh = await getCookie(context, 'refresh_token');
+  await page.getByRole('button', { name: 'Cerrar sesión', exact: true }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  expect((await replayRefresh(page, lastRefresh)).status()).toBe(401);
 });

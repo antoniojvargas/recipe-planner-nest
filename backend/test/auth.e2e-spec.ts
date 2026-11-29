@@ -136,7 +136,8 @@ describe('Auth: sesión (e2e)', () => {
     expect(access).toContain('Path=/;');
     expect(access).toContain('HttpOnly');
     expect(access).toContain('SameSite=Lax');
-    expect(access).toContain('Max-Age=900');
+    // La cookie dura más que el JWT para que la API pueda responder `TOKEN_EXPIRED`.
+    expect(access).toContain('Max-Age=2592000');
     expect(refresh).toContain('Path=/;');
     expect(refresh).toContain('HttpOnly');
     expect(refresh).toContain('SameSite=Lax');

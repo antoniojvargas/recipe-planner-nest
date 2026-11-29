@@ -412,7 +412,7 @@ La API usa tres cookies de sesión, cuyos atributos están definidos en
 
 | Cookie          | `httpOnly` | `sameSite` | `path` | `maxAge`  | `secure`             |
 | --------------- | ---------- | ---------- | ------ | --------- | -------------------- |
-| `access_token`  | `true`     | `lax`      | `/`    | `15 min`  | `true` en producción |
+| `access_token`  | `true`     | `lax`      | `/`    | `30 días` | `true` en producción |
 | `refresh_token` | `true`     | `lax`      | `/`    | `30 días` | `true` en producción |
 | `csrf_token`    | `false`    | `lax`      | `/`    | `30 días` | depende del entorno  |
 
@@ -546,11 +546,11 @@ revocar antes de caducar; el refresh token es el que se invalida de verdad.
 
 ### Cookies
 
-| Cookie          | Contenido                                       | Duración | `Path` |
-| --------------- | ----------------------------------------------- | -------- | ------ |
-| `access_token`  | JWT firmado (`sub`, `fid`, `iat`, `exp`)        | 15 min   | `/`    |
-| `refresh_token` | cadena aleatoria opaca, sin estructura ni firma | 30 días  | `/`    |
-| `csrf_token`    | token del doble submit (legible por JavaScript) | 30 días  | `/`    |
+| Cookie          | Contenido                                       | Duración                 | `Path` |
+| --------------- | ----------------------------------------------- | ------------------------ | ------ |
+| `access_token`  | JWT firmado (`sub`, `fid`, `iat`, `exp`)        | 30 días (el JWT, 15 min) | `/`    |
+| `refresh_token` | cadena aleatoria opaca, sin estructura ni firma | 30 días                  | `/`    |
+| `csrf_token`    | token del doble submit (legible por JavaScript) | 30 días                  | `/`    |
 
 Las dos cookies de sesión son `httpOnly` (el JavaScript del frontend no las lee), `SameSite=Lax`
 y `Secure` fuera de desarrollo, y no llevan `Domain`: son host-only. `Path` no es un control de
@@ -565,6 +565,10 @@ acceso —el cliente puede enviar una cookie a donde quiera—, sino una reducci
   `/recipes`, no solo en `/api/auth/refresh`. Con el ámbito estrecho anterior el servidor no
   podía refrescar y la única salida era un salto extra por el navegador. Sigue siendo
   `httpOnly`, ningún otro controlador la lee y solo el endpoint de refresh la consume.
+- La cookie de acceso dura 30 días aunque su JWT caduque a los 15 minutos. Así la API recibe el
+  token caducado y responde `TOKEN_EXPIRED`, que es lo que hace renovar al middleware, al
+  cliente del navegador y al socket.
+- El middleware renueva la cookie CSRF en cada refresh y la crea si falta.
 - `Path=/` en `csrf_token` permite al middleware firmar su POST de refresh con el mismo doble
   submit que usa el resto de mutaciones. No es `httpOnly`, pero tampoco es un secreto: su valor
   solo protege si el atacante no puede leerlo desde otro origen, y eso lo garantiza el navegador.

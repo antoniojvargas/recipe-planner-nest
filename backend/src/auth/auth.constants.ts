@@ -12,11 +12,14 @@ export const ACCESS_TOKEN_COOKIE_PATH = '/';
 export const REFRESH_TOKEN_COOKIE_PATH = '/';
 
 /**
- * `Max-Age` de cada cookie. Coincide con el TTL del token que lleva dentro:
- * 15 minutos para el access token y 30 días para el refresh.
+ * `Max-Age` de las cookies de sesión: 30 días las dos.
+ *
+ * El access token caduca a los 15 minutos (`ACCESS_TOKEN_TTL`), pero su cookie tiene que
+ * sobrevivirle: si el navegador la borrara, la API respondería `UNAUTHORIZED` en lugar de
+ * `TOKEN_EXPIRED` y ningún cliente intentaría renovar la sesión.
  */
-export const ACCESS_TOKEN_MAX_AGE_SECONDS = 15 * 60;
 export const REFRESH_TOKEN_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
+export const ACCESS_TOKEN_MAX_AGE_SECONDS = REFRESH_TOKEN_MAX_AGE_SECONDS;
 
 /** El refresh se guarda con `expiresAt = now + 30 días`. */
 export const REFRESH_TOKEN_TTL_MS = REFRESH_TOKEN_MAX_AGE_SECONDS * 1000;
