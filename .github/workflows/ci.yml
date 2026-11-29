@@ -92,6 +92,10 @@ jobs:
       - name: Integration tests
         run: npm run test:integration -w backend
 
+      # `test:e2e` incluye también los `*.integration-spec.ts`, que ya corren en el paso anterior.
+      - name: E2E tests
+        run: npm run test:e2e -w backend -- --exclude '**/*.integration-spec.ts'
+
       - name: Build backend
         run: npm run build -w backend
 
