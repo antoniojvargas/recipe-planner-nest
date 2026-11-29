@@ -796,9 +796,9 @@ describe('Caracterización de la API', () => {
     });
 
     /**
-     * `RATE_LIMITED` e `INTERNAL_ERROR` no tienen ruta que los produzca hoy: el throttler no
-     * está registrado en la app y los fallos desconocidos no se pueden provocar con los dobles
-     * de infraestructura. Se pasan por el filtro que serializa todas las respuestas de error,
+     * `RATE_LIMITED` se prueba contra las rutas reales en `auth-rate-limit.spec.ts` y los
+     * fallos desconocidos no se pueden provocar con los dobles de infraestructura, así que
+     * `INTERNAL_ERROR` y la forma del 429 se pasan por el filtro que serializa todas las respuestas de error,
      * que es donde vive la forma del sobre. `IMPORT_FAILED` no viaja en el sobre HTTP: es un
      * estado del trabajo de importación y el mensaje sale por Socket.IO.
      */

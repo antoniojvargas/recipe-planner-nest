@@ -8,10 +8,18 @@ import {
   Post,
   Req,
   Res,
+  UseGuards,
 } from '@nestjs/common';
+import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { toResponseDto } from '../common/response.js';
 import { appConfig, type AppConfig } from '../config/index.js';
+import {
+  IP_THROTTLER,
+  REFRESH_RATE_LIMIT,
+  SUBJECT_THROTTLER,
+} from '../rate-limit/rate-limit.constants.js';
+import { RateLimitGuard } from '../rate-limit/rate-limit.guard.js';
 import { AuthService } from './auth.service.js';
 import { ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE } from './auth.constants.js';
 import { AuthResponse, type IssuedSession } from './auth.types.js';
@@ -19,6 +27,8 @@ import { CurrentUser, type AuthenticatedUser } from './decorators/current-user.d
 import { Public } from './decorators/public.decorator.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
+import { RefreshRateLimitGuard } from './guards/refresh-rate-limit.guard.js';
+import { loginEmailTracker } from './login-email.tracker.js';
 import { clearSessionCookies, setSessionCookies } from './session-cookies.js';
 
 /**
@@ -46,7 +56,10 @@ export class AuthController {
     return toResponseDto(AuthResponse, { user: session.user });
   }
 
+  /** Limitado por IP y por email para frenar la fuerza bruta. */
   @Public()
+  @UseGuards(RateLimitGuard)
+  @Throttle({ [SUBJECT_THROTTLER]: { getTracker: loginEmailTracker } })
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(
@@ -65,6 +78,9 @@ export class AuthController {
    * renderizarla; este es el único endpoint que la lee y ningún otro controlador la consume.
    */
   @Public()
+  @UseGuards(RefreshRateLimitGuard)
+  @SkipThrottle({ [IP_THROTTLER]: true })
+  @Throttle({ [SUBJECT_THROTTLER]: REFRESH_RATE_LIMIT })
   @Post('refresh')
   @HttpCode(HttpStatus.NO_CONTENT)
   async refresh(

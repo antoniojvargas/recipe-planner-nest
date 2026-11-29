@@ -22,6 +22,7 @@ import { RealtimeModule } from './realtime/realtime.module.js';
 import { RecipesModule } from './recipes/recipes.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { bullMqConnection } from './queues/bullmq.connection.js';
+import { RateLimitModule } from './rate-limit/rate-limit.module.js';
 import { ShoppingModule } from './shopping/shopping.module.js';
 import { ShutdownModule } from './shutdown/shutdown.module.js';
 import { StorageModule } from './storage/storage.module.js';
@@ -60,6 +61,7 @@ const testingImports = process.env.APP_ENV === 'test' ? [TestingModule] : [];
     ShutdownModule,
     DatabaseModule,
     RedisModule,
+    RateLimitModule,
     StorageModule,
     HealthModule,
     AuthModule,

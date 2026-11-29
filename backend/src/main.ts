@@ -3,7 +3,6 @@ import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fa
 import { Logger } from 'nestjs-pino';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
-import { ThrottlerModule } from '@nestjs/throttler';
 import { AppModule, ObserveInstrument } from './app.module.js';
 import { configureApp } from './app.setup.js';
 import { exposeRequestId, requestIdAdapterOptions } from './config/request-id.js';
@@ -88,17 +87,6 @@ async function bootstrap() {
 
   // Prefijo /api, CORS, cookies y cabeceras de seguridad compartidos con los tests.
   await configureApp(app);
-
-  // Configuración de @nestjs/throttler
-  // Se usa el almacenamiento por defecto (en memoria para desarrollo).
-  // Los límites específicos se aplicarán mediante el decorador @Throttle() en los
-  // controladores correspondientes (auth, users, households, imports).
-  // Ejemplos de límites configurables con @Throttle():
-  // - @Throttle(5, 60) - 5 logins por minuto por IP y email
-  // - @Throttle(30, 3600) - 30 refresh por hora por familia
-  // - @Throttle(10, 3600) - 10 importaciones por hora por hogar
-  // - @Throttle(120, 1) - 120 escrituras por minuto por usuario
-  ThrottlerModule.forRoot();
 
   // Socket.IO sobre Redis: varias réplicas comparten salas y el worker puede publicar. Se
   // registra antes de escuchar porque el servidor de sockets se crea al inicializar.

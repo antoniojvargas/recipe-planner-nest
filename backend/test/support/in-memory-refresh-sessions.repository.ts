@@ -58,6 +58,12 @@ export class InMemoryRefreshSessionsRepository {
     return Promise.resolve({ ...session } as unknown as RefreshSession);
   }
 
+  findFamilyId(tokenHash: string): Promise<string | null> {
+    const session = this.sessions.find((item) => item.tokenHash === tokenHash);
+
+    return Promise.resolve(session?.familyId ?? null);
+  }
+
   findByTokenHash(tokenHash: string, _session: ClientSession): Promise<RefreshSession | null> {
     const session = this.sessions.find((item) => item.tokenHash === tokenHash);
 

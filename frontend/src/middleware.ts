@@ -216,6 +216,11 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
     return NextResponse.next();
   }
 
+  // Un 429 es temporal: la sesión sigue siendo válida y no se toca.
+  if (refreshResponse.status === 429) {
+    return NextResponse.next();
+  }
+
   if (!refreshResponse.ok) {
     // La sesión ya no se puede renovar: se borran las cookies para no reintentar en cada
     // navegación y el layout de la app redirige a login.

@@ -241,4 +241,21 @@ describe('middleware', () => {
     expect(setCookies).toContain('refresh_token=; Path=/; Max-Age=0');
     expect(setCookies).toContain('csrf_token=; Path=/; Max-Age=0');
   });
+
+  it('conserva la sesión si el refresh está limitado (429)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(refreshResponse(429))),
+    );
+
+    const response = await middleware(
+      requestWithCookies({
+        access_token: jwtWithExp(NOW_SECONDS - 10),
+        refresh_token: 'valid',
+        csrf_token: 'csrf-token',
+      }),
+    );
+
+    expect(response.headers.getSetCookie()).toEqual([]);
+  });
 });
