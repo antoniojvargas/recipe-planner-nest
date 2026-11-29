@@ -7,6 +7,7 @@ export default defineConfig({
     root: './',
     // Incluir archivos de test unitarios (no e2e ni integration)
     include: [
+      'src/**/*.spec.ts',
       'test/**/*.spec.ts',
       // Excluir e2e specs y integration specs
       // (se incluyen en vitest.config.e2e.ts y vitest.config.integration.ts)
