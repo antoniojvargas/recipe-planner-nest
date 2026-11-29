@@ -25,5 +25,10 @@ export async function requireCurrentUser(): Promise<CurrentUser> {
     redirect('/login');
   }
 
-  return unwrapApiResult<CurrentUser>(result, 'No se pudo cargar el perfil de la sesión');
+  const { user } = await unwrapApiResult<{ user: CurrentUser }>(
+    result,
+    'No se pudo cargar el perfil de la sesión',
+  );
+
+  return user;
 }

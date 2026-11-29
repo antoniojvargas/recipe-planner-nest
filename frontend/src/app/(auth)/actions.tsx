@@ -1,14 +1,16 @@
 'use server';
 
-import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { currentWeekStart } from '@/lib/week';
+import { apiErrorMessage } from '@/lib/api-result';
 import { apiFetch } from '@/server/api';
-import { authRequestHeaders, saveSessionCookies } from '@/server/auth-session';
-import { requireHousehold } from '@/server/households';
+import {
+  authRequestHeaders,
+  clearSessionCookies,
+  ensureCsrfCookie,
+  saveSessionCookies,
+} from '@/server/auth-session';
+import { currentPlanPath, requireHousehold } from '@/server/households';
 import { failedAuthState, type AuthFormState } from './auth-form-state';
-
-const API_BASE = '/api/auth';
 
 function readField(formData: FormData, name: string): string {
   const value = formData.get(name);
@@ -20,9 +22,7 @@ function readField(formData: FormData, name: string): string {
 async function enterApp(response: Response): Promise<never> {
   await saveSessionCookies(response);
 
-  const household = await requireHousehold();
-
-  redirect(`/plan/${currentWeekStart(new Date(), household.timeZone)}`);
+  redirect(currentPlanPath(await requireHousehold()));
 }
 
 export async function loginAction(
@@ -61,60 +61,36 @@ export async function registerAction(
   return enterApp(result.response);
 }
 
-export async function logoutAction(
-  prevState: {
-    status: 'idle' | 'pending' | 'success' | 'error';
-  },
-  formData: FormData,
-) {
-  const response = await fetch(`${API_BASE}/logout`, {
-    method: 'POST',
-    credentials: 'include',
-  });
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    return {
-      status: 'error',
-      message: data.error?.message || 'Error al cerrar sesión',
-    };
-  }
-
-  // Cerrar sesión: borrar las cookies de sesión
-  const cookieStore = await cookies();
-  cookieStore.set('access_token', '', { path: '/', maxAge: 0 });
-  cookieStore.set('refresh_token', '', { path: '/', maxAge: 0 });
-  cookieStore.set('csrf_token', '', { path: '/', maxAge: 0 });
-
-  redirect('/auth/login');
+export interface LogoutState {
+  error: string | null;
 }
 
-export async function logoutAllAction(
-  prevState: {
-    status: 'idle' | 'pending' | 'success' | 'error';
-  },
-  formData: FormData,
-) {
-  const response = await fetch(`${API_BASE}/logout-all`, {
-    method: 'POST',
-    credentials: 'include',
-  });
+/** Revoca la sesión de este dispositivo. */
+export async function logoutAction(): Promise<LogoutState> {
+  await ensureCsrfCookie();
 
-  const data = await response.json();
+  const result = await apiFetch.POST('/api/auth/logout');
 
-  if (!response.ok) {
-    return {
-      status: 'error',
-      message: data.error?.message || 'Error al cerrar todas las sesiones',
-    };
+  // Con un 401 la sesión de este navegador ya no sirve: basta con olvidarla.
+  if (!result.response.ok && result.response.status !== 401) {
+    return { error: apiErrorMessage(result.error, 'No se pudo cerrar la sesión') };
   }
 
-  // Cerrar todas las sesiones: borrar las cookies de sesión
-  const cookieStore = await cookies();
-  cookieStore.set('access_token', '', { path: '/', maxAge: 0 });
-  cookieStore.set('refresh_token', '', { path: '/', maxAge: 0 });
-  cookieStore.set('csrf_token', '', { path: '/', maxAge: 0 });
+  await clearSessionCookies();
+  redirect('/login');
+}
 
-  redirect('/auth/login');
+/** Revoca las sesiones de todos los dispositivos. */
+export async function logoutAllAction(): Promise<LogoutState> {
+  await ensureCsrfCookie();
+
+  const result = await apiFetch.POST('/api/auth/logout-all');
+
+  // Aquí un 401 sí es un fallo: las demás sesiones seguirían abiertas.
+  if (!result.response.ok) {
+    return { error: apiErrorMessage(result.error, 'No se pudieron cerrar las sesiones') };
+  }
+
+  await clearSessionCookies();
+  redirect('/login');
 }
