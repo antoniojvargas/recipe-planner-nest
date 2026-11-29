@@ -1,10 +1,11 @@
 import { apiErrorMessage } from '@/lib/api-result';
 
-export type AuthFieldName = 'email' | 'password' | 'displayName';
+/** Campos de los formularios de sesión y de hogar. */
+export type AuthFieldName = 'email' | 'password' | 'displayName' | 'name' | 'code';
 
 /** Resultado de un envío fallido. La contraseña nunca vuelve al navegador. */
 export interface AuthFormState {
-  values: { email?: string; displayName?: string };
+  values: Partial<Record<Exclude<AuthFieldName, 'password'>, string>>;
   /** Error que no pertenece a ningún campo: credenciales, límite de peticiones, etc. */
   formError: string | null;
   fieldErrors: Partial<Record<AuthFieldName, string>>;

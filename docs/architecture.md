@@ -969,8 +969,12 @@ ese no es el patrón dominante**. Conviene distinguir los tres caminos que convi
   (`src/app/(auth)/actions.tsx`), así que funcionan también sin JavaScript. La acción llama a la
   API con `apiFetch`; `src/server/auth-session.ts` crea la cookie `csrf_token` si falta, reenvía
   la IP del cliente y copia las cookies de sesión con sus atributos. Al entrar redirige al plan de
-  la semana del hogar. `logoutAction` y `logoutAllAction` siguen sin conectar a ninguna pantalla
-  y no envían CSRF: son código heredado.
+  la semana del hogar.
+- **Hogar y sesión.** `/settings` reúne el selector de hogar, la invitación, unirse, crear y el
+  cierre de sesión (este dispositivo o todos). Todo son Server Actions
+  (`src/app/(auth)/household-actions.ts` y `actions.tsx`). El hogar elegido se guarda en la
+  cookie `household_id` y `requireHousehold()` solo la respeta si la persona sigue siendo
+  miembro.
 - **Mutaciones desde el navegador con TanStack Query.** Despensa, plan y lista usan
   `src/lib/api-client.ts` con `useMutation`: reintentan una vez tras el refresh y leen
   `csrf_token` para la cabecera `X-CSRF-Token`. Son las que hacen optimismo y reconciliación.
@@ -1037,7 +1041,7 @@ cerrada. El detalle y la priorización están en `MEJORAS.md`.
 | Importación en la web | `src/app/(app)/recipes/[id]/import-dialog.tsx` es un placeholder («disponible próximamente»). La API, el worker y los eventos `import.finished`/`import.failed` sí funcionan; falta enganchar el diálogo. |
 | Editor de recetas     | `recipes/[id]/editor/page.tsx` muestra «Editor de recetas disponible próximamente», aunque la API expone `PUT` y `PATCH`.                                                                                 |
 | Listado de recetas    | `recipes/page.tsx` usa `fetch` crudo con una «Simulación de estructura de respuesta», un `householdId` por defecto `'current'` y una imagen `minio.example.com` que no existe en el contrato.             |
-| Selector de hogar     | `src/app/(auth)/header.tsx` solo muestra un badge. `requireHousehold()` toma el primer hogar del usuario y conviven dos árboles de ruta de compra: `(app)/shopping` y `(app)/[householdId]/shopping`.     |
+| Selector de hogar     | Se elige en `/settings`, no en la cabecera. Conviven dos árboles de ruta de compra: `(app)/shopping` y `(app)/[householdId]/shopping`.                                                                    |
 | Sesión                | Gracia de 10 s para refresh concurrente; _single-flight_ solo por pestaña; access token no revocable antes de 15 min; un 5xx del refresh cierra la sesión.                                                |
 | `version` de la lista | Se emite en los eventos pero no se incrementa al marcar ítems. La atomicidad la da Mongo, no el control optimista.                                                                                        |
 | N+1 de recetas        | La generación de la lista y el loader del plan piden las recetas de una en una; no hay `$in` ni `$lookup`.                                                                                                |
