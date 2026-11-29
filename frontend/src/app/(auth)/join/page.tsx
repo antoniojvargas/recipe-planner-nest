@@ -1,73 +1,15 @@
-'use client';
+import type { Metadata } from 'next';
+import { JoinHouseholdForm } from './join-household-form';
 
-import { useState } from 'react';
+export const metadata: Metadata = { title: 'Unirse a un hogar' };
 
 export default function JoinPage() {
-  const [code, setCode] = useState('');
-  const [joining, setJoining] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function handleSubmit() {
-    if (!code.trim()) return;
-    setJoining(true);
-    setError(null);
-
-    try {
-      const response = await fetch('/api/households/join', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ code }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        setError(data.error?.message || 'Código inválido');
-        setJoining(false);
-        return;
-      }
-
-      // After successful join, redirect to home or recipes
-      window.location.href = '/';
-    } catch (err) {
-      setError('Error de conexión');
-      setJoining(false);
-    }
-  }
-
   return (
-    <section className="min-h-screen flex items-center justify-center bg-gray-50">
+    <main className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
       <div className="bg-white p-8 rounded-lg shadow-xl max-w-md w-full">
-        <h2 className="text-2xl font-bold mb-4">Unirse a un hogar</h2>
-
-        {error && <p className="text-red-500 mb-4">{error}</p>}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium mb-2">Código de invitación</label>
-            <input
-              type="text"
-              value={code}
-              onChange={(e) => {
-                setCode(e.target.value);
-              }}
-              required
-              autoComplete="one-time-code"
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-basil-600"
-            />
-          </div>
-
-          <button
-            type="submit"
-            className="w-full py-2 bg-basil-600 text-white font-medium rounded-md hover:bg-basil-700 transition-colors"
-            disabled={joining}
-          >
-            {joining ? 'Unirse...' : 'Unirse al hogar'}
-          </button>
-        </form>
+        <h1 className="text-2xl font-bold mb-4">Unirse a un hogar</h1>
+        <JoinHouseholdForm />
       </div>
-    </section>
+    </main>
   );
 }
