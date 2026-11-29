@@ -130,7 +130,7 @@ function validationDetails(exception: HttpException): ErrorDetail[] {
   return response.message
     .filter((message): message is string => typeof message === 'string')
     .map((message) => {
-      const [field, ...rest] = message.split(' ');
+      const [field = '', ...rest] = message.split(' ');
 
       return { field, message: rest.length > 0 ? message : field };
     });

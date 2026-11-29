@@ -41,6 +41,10 @@ export class RefreshSessionsRepository {
 
     const [created] = await this.sessionModel.create([input], { session });
 
+    if (created === undefined) {
+      throw new Error('Mongo no devolvió la sesión de refresco creada');
+    }
+
     return created;
   }
 

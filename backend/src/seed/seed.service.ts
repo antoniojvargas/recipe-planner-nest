@@ -66,7 +66,10 @@ export class SeedService {
   ) {}
 
   async run(): Promise<SeedSummary> {
-    const [ana, luis] = await Promise.all(SEED_USERS.map((user) => this.ensureUser(user)));
+    const [ana, luis] = await Promise.all([
+      this.ensureUser(SEED_USERS[0]),
+      this.ensureUser(SEED_USERS[1]),
+    ]);
 
     const household = await this.ensureHousehold(ana, luis);
     const householdId = household._id.toString();
@@ -189,7 +192,7 @@ export class SeedService {
     }
   }
 
-  private requireRecipe(byTitle: Map<string, Recipe>, title: string): Recipe {
+  private requireRecipe(byTitle: Map<string, Recipe>, title = ''): Recipe {
     const recipe = byTitle.get(title);
 
     if (!recipe) {

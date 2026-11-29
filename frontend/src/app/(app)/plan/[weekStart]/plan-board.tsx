@@ -332,7 +332,7 @@ export function PlanBoard({
       {pickerTarget !== null && (
         <RecipePicker
           householdId={householdId}
-          dayLabel={DAY_NAMES[pickerTarget.day]}
+          dayLabel={DAY_NAMES[pickerTarget.day] ?? ''}
           mealLabel={MEAL_LABELS[pickerTarget.meal]}
           initialRecipes={initialRecipes}
           onSelect={handleSelect}

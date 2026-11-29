@@ -32,8 +32,8 @@ describe('HouseholdSchema', () => {
     const household = new HouseholdModel({ name: 'Casa', members: [{ userId }] });
 
     await expect(household.validate()).resolves.toBeUndefined();
-    expect(household.members[0].role).toBe('member');
-    expect(household.members[0].joinedAt).toBeInstanceOf(Date);
+    expect(household.members[0]?.role).toBe('member');
+    expect(household.members[0]?.joinedAt).toBeInstanceOf(Date);
   });
 
   it('asigna UTC como zona horaria por defecto', async () => {

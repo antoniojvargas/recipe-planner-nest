@@ -38,9 +38,11 @@ export async function requireHousehold(): Promise<HouseholdSummary> {
     'No se pudieron cargar los hogares de la sesión',
   );
 
-  if (households.length === 0) {
+  const [household] = households;
+
+  if (household === undefined) {
     redirect('/create-household');
   }
 
-  return households[0];
+  return household;
 }

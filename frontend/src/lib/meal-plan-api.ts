@@ -50,7 +50,7 @@ export async function searchRecipes(
   const result = await apiClient.GET('/api/households/{householdId}/recipes', {
     params: {
       path: { householdId },
-      query: { limit, ...(query.trim() === '' ? {} : { q: query.trim() }) } as any,
+      query: { limit, ...(query.trim() === '' ? {} : { q: query.trim() }) } as never,
     },
   });
 

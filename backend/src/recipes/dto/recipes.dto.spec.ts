@@ -61,7 +61,7 @@ describe('CreateRecipeDto', () => {
     expect(dto.ingredients?.[0]).toBeInstanceOf(RecipeIngredientDto);
     expect(dto.ingredients?.[0]).toMatchObject({ name: 'Arroz', quantity: 400, unit: 'g' });
     expect(dto.steps?.[0]).toBeInstanceOf(RecipeStepDto);
-    expect(dto.steps?.[0].text).toBe('Sofríe la verdura.');
+    expect(dto.steps?.[0]?.text).toBe('Sofríe la verdura.');
   });
 
   it(`acepta justo ${String(RECIPE_LIMITS.ingredients)} ingredientes y ${String(RECIPE_LIMITS.steps)} pasos`, async () => {

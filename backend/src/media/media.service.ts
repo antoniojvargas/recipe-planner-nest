@@ -179,15 +179,18 @@ export class MediaService {
    * barato; no hay ninguna petición al bucket.
    */
   async signImageUrls(key: string): Promise<SignedImageUrls> {
-    const [originalUrl, smallUrl, largeUrl] = await Promise.all(
-      imageObjectKeys(key).map((objectKey) =>
-        getSignedUrl(
-          this.publicS3,
-          new GetObjectCommand({ Bucket: this.config.bucket, Key: objectKey }),
-          { expiresIn: IMAGE_URL_TTL_SECONDS },
-        ),
-      ),
-    );
+    const sign = (objectKey: string) =>
+      getSignedUrl(
+        this.publicS3,
+        new GetObjectCommand({ Bucket: this.config.bucket, Key: objectKey }),
+        { expiresIn: IMAGE_URL_TTL_SECONDS },
+      );
+    const [original, small, large] = imageObjectKeys(key);
+    const [originalUrl, smallUrl, largeUrl] = await Promise.all([
+      sign(original),
+      sign(small),
+      sign(large),
+    ]);
 
     return { originalUrl, smallUrl, largeUrl };
   }

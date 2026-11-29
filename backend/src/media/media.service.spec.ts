@@ -69,7 +69,7 @@ function createService(): MediaService {
 }
 
 function policyOf(fields: Record<string, string>): PostPolicy {
-  return JSON.parse(Buffer.from(fields.Policy, 'base64').toString('utf8')) as PostPolicy;
+  return JSON.parse(Buffer.from(fields.Policy!, 'base64').toString('utf8')) as PostPolicy;
 }
 
 function dto(contentType: AllowedImageType, size: number): CreateUploadUrlDto {

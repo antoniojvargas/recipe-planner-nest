@@ -73,8 +73,12 @@ export function thumbnailKey(originalKey: string, width: number): string {
 }
 
 /** Todas las claves que genera una imagen: el original y cada variante WebP. */
-export function imageObjectKeys(originalKey: string): string[] {
-  return [originalKey, ...THUMBNAIL_WIDTHS.map((width) => thumbnailKey(originalKey, width))];
+export function imageObjectKeys(
+  originalKey: string,
+): [original: string, small: string, large: string] {
+  const [small, large] = THUMBNAIL_WIDTHS;
+
+  return [originalKey, thumbnailKey(originalKey, small), thumbnailKey(originalKey, large)];
 }
 
 /**

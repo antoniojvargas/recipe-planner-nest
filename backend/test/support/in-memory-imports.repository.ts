@@ -52,8 +52,8 @@ export class InMemoryImportsRepository {
   markProcessing(householdId: string, importId: string): Promise<ImportJob | null> {
     return this.update(householdId, importId, (job) => {
       job.status = 'processing';
-      job.errorCode = undefined;
-      job.errorMessage = undefined;
+      delete job.errorCode;
+      delete job.errorMessage;
     });
   }
 
@@ -65,8 +65,8 @@ export class InMemoryImportsRepository {
     return this.update(householdId, importId, (job) => {
       job.status = 'completed';
       job.recipeId = new Types.ObjectId(recipeId);
-      job.errorCode = undefined;
-      job.errorMessage = undefined;
+      delete job.errorCode;
+      delete job.errorMessage;
     });
   }
 
@@ -78,7 +78,7 @@ export class InMemoryImportsRepository {
   ): Promise<ImportJob | null> {
     return this.update(householdId, importId, (job) => {
       job.status = 'failed';
-      job.recipeId = undefined;
+      delete job.recipeId;
       job.errorCode = code;
       job.errorMessage = message;
     });

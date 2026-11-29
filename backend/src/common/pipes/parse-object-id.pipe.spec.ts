@@ -55,6 +55,6 @@ describe('ParseObjectIdPipe', () => {
       exception = error as AppException;
     }
 
-    expect(exception?.details[0].field).toBe('id');
+    expect(exception?.details[0]?.field).toBe('id');
   });
 });

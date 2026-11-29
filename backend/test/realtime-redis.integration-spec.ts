@@ -66,7 +66,7 @@ function cookieValue(cookies: string[], name: string): string | undefined {
 
   const [pair] = cookie.split(';');
 
-  return pair.slice(name.length + 1);
+  return pair?.slice(name.length + 1);
 }
 
 /**

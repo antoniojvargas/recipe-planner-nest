@@ -400,7 +400,9 @@ export class SafeHttpClient {
       });
     }
 
-    if (addresses.length === 0) {
+    const [firstAddress] = addresses;
+
+    if (firstAddress === undefined) {
       throw new SafeHttpError(`No se pudo resolver ${hostname}`, 'BLOCKED_HOST');
     }
 
@@ -411,7 +413,7 @@ export class SafeHttpClient {
     }
 
     // Se conecta a la primera dirección validada; no se vuelve a resolver el nombre.
-    return addresses[0];
+    return firstAddress;
   }
 
   private assertPublic(address: string, url: URL): void {

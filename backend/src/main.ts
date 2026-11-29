@@ -22,7 +22,7 @@ async function bootstrap() {
     {
       // La app arranca antes de que pino esté listo; los logs de arranque se enlazan después.
       bufferLogs: true,
-      instrument: ObserveInstrument,
+      ...(ObserveInstrument === undefined ? {} : { instrument: ObserveInstrument }),
     },
   );
 

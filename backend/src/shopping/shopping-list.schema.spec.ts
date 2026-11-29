@@ -31,7 +31,7 @@ describe('ShoppingListSchema', () => {
     expect(list.items).toHaveLength(2);
     expect(list.items[0]).toMatchObject({ name: 'Arroz', quantity: 400, unit: 'g' });
     expect(list.items[1]).toMatchObject({ name: 'Servilletas', source: 'manual', checked: false });
-    expect(list.items[0]._id).toBeInstanceOf(Types.ObjectId);
+    expect(list.items[0]?._id).toBeInstanceOf(Types.ObjectId);
   });
 
   it('guarda quién marcó el ítem', async () => {

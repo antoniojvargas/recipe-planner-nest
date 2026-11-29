@@ -31,7 +31,7 @@ export class HouseholdsService {
   async create(name: string, userId: string, timeZone?: string): Promise<HouseholdResponse> {
     const household = await this.households.create({
       name,
-      timeZone,
+      ...(timeZone === undefined ? {} : { timeZone }),
       members: [
         {
           userId: new Types.ObjectId(userId),
@@ -186,7 +186,9 @@ export class HouseholdsService {
         (a, b) => a.joinedAt.getTime() - b.joinedAt.getTime(),
       );
 
-      await this.households.setMemberRole(householdId, nextOwner.userId.toString(), 'owner');
+      if (nextOwner !== undefined) {
+        await this.households.setMemberRole(householdId, nextOwner.userId.toString(), 'owner');
+      }
     }
 
     this.rooms.onLeft(userId, householdId);

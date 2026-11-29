@@ -131,8 +131,8 @@ describe('RecipesService', () => {
       expect(result.items).toHaveLength(2);
       expect(result.nextCursor).not.toBeNull();
       expect(decodeCursor(result.nextCursor ?? '')).toEqual({
-        updatedAt: last.updatedAt,
-        id: last._id,
+        updatedAt: last?.updatedAt,
+        id: last?._id,
       });
     });
 
