@@ -112,13 +112,10 @@ describe('Recipe parser - parseIngredient', () => {
     ['150 ml de leche de coco', { quantity: 150, unit: 'ml', name: 'leche de coco' }],
     ['500 g de harina de fuerza', { quantity: 500, unit: 'g', name: 'harina de fuerza' }],
     ['350 ml de agua', { quantity: 350, unit: 'ml', name: 'agua' }],
-  ] )(
-    'parse %s → resultado esperado',
-    (input, expected) => {
-      const result = parseIngredient(input);
-      expect(result).toEqual(expected);
-    },
-  );
+  ])('parse %s → resultado esperado', (input, expected) => {
+    const result = parseIngredient(input);
+    expect(result).toEqual(expected);
+  });
 });
 
 describe('Recipe parser - extractRecipe', () => {

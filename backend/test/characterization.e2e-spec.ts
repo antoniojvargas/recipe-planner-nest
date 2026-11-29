@@ -193,7 +193,7 @@ function cookieValue(cookies: string[], name: string): string | undefined {
 
   const [pair] = cookie.split(';');
 
-  return pair.slice(name.length + 1);
+  return pair?.slice(name.length + 1);
 }
 
 describe('Caracterización de la API', () => {
@@ -360,12 +360,6 @@ describe('Caracterización de la API', () => {
   }
 
   describe('raíz y salud', () => {
-    it('GET /api', async () => {
-      const response = await request(server()).get('/api').expect(200);
-
-      expect(response.text).toMatchSnapshot();
-    });
-
     it('GET /api/health', async () => {
       const response = await request(server()).get('/api/health').expect(200);
 

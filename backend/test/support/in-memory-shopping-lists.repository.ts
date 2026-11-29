@@ -79,21 +79,21 @@ export class InMemoryShoppingListsRepository {
     }
 
     // Encontrar y actualizar el ítem
-    const itemIndex = list.items.findIndex((item) => item._id.toString() === itemId.toString());
+    const target = list.items.find((item) => item._id.toString() === itemId.toString());
 
-    if (itemIndex === -1) {
+    if (target === undefined) {
       return null;
     }
 
     // Aplicar las actualizaciones
     if (updates.quantity !== undefined) {
-      list.items[itemIndex].quantity = updates.quantity;
+      target.quantity = updates.quantity;
     }
     if (updates.checked !== undefined) {
-      list.items[itemIndex].checked = updates.checked;
+      target.checked = updates.checked;
     }
     if (updates.checkedBy !== undefined) {
-      list.items[itemIndex].checkedBy = updates.checkedBy;
+      target.checkedBy = updates.checkedBy;
     }
 
     list.version = (list.version ?? 0) + 1;

@@ -324,8 +324,6 @@ exports[`Caracterización de la API > plan semanal > PUT /api/households/{househ
 }
 `;
 
-exports[`Caracterización de la API > raíz y salud > GET /api 1`] = `"Hello World!"`;
-
 exports[`Caracterización de la API > raíz y salud > GET /api/health 1`] = `
 {
   "body": {

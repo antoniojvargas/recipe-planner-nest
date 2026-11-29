@@ -410,15 +410,15 @@ Las interfaces de payload correspondientes están en el mismo archivo:
 La API usa tres cookies de sesión, cuyos atributos están definidos en
 `src/auth/auth.constants.ts` y `src/common/csrf/csrf.constants.ts`:
 
-| Cookie          | `httpOnly` | `sameSite` | `path`              | `maxAge`  | `secure`             |
-| --------------- | ---------- | ---------- | ------------------- | --------- | -------------------- |
-| `access_token`  | `true`     | `lax`      | `/`                 | `15 min`  | `true` en producción |
-| `refresh_token` | `true`     | `lax`      | `/api/auth/refresh` | `30 días` | `true` en producción |
-| `csrf_token`    | `false`    | `lax`      | `/`                 | `30 días` | depende del entorno  |
+| Cookie          | `httpOnly` | `sameSite` | `path` | `maxAge`  | `secure`             |
+| --------------- | ---------- | ---------- | ------ | --------- | -------------------- |
+| `access_token`  | `true`     | `lax`      | `/`    | `15 min`  | `true` en producción |
+| `refresh_token` | `true`     | `lax`      | `/`    | `30 días` | `true` en producción |
+| `csrf_token`    | `false`    | `lax`      | `/`    | `30 días` | depende del entorno  |
 
 Los dos primeros son escritos por `setSessionCookies` en
 `src/auth/session-cookies.ts`. La cookie CSRF es escrita por
-`setCsrfCookie` en `src/common/csrf/csrf-cookie.js`. El atributo `secure` se
+`setCsrfCookie` en `src/common/csrf/csrf-cookie.ts`. El atributo `secure` se
 conoce desde `APP_ENV` (falso en desarrollo, verdadero en producción).
 
 ## Códigos de error de auth
@@ -433,8 +433,8 @@ están definidos en `packages/contracts/src/errors.ts` como `ERROR_CODES`:
 - `NOT_FOUND` (404): recurso (hogar, receta, lista, etc.) no existe.
 - `CONFLICT` (409): operación que viola restricciones de negocio (ej. el último
   miembro no puede salir del hogar).
-- `RATE_LIMITED` (429): throttle global (Redis); no tiene ruta dedicada, se
-  caracteriza mediante `AllExceptionsFilter`.
+- `RATE_LIMITED` (429): reservado para el limitador de peticiones; hoy no hay ninguno
+  activo, así que se caracteriza mediante `AllExceptionsFilter`.
 - `INTERNAL_ERROR` (500): excepción inesperada; también se caracteriza mediante
   `AllExceptionsFilter`.
 
