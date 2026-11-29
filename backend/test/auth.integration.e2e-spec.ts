@@ -7,6 +7,8 @@ import type { App } from 'supertest/types.js';
 import type { ErrorResponse } from '@recipe-planner/contracts';
 import { AppModule } from './../src/app.module.js';
 import { configureApp } from './../src/app.setup.js';
+import { AUTH_CLOCK, type AuthClock } from './../src/auth/auth.clock.js';
+import { REFRESH_ROTATION_GRACE_MS } from './../src/auth/auth.constants.js';
 import { RefreshSessionsRepository } from './../src/auth/refresh-sessions.repository.js';
 import { HouseholdsRepository } from './../src/households/households.repository.js';
 import { UsersRepository } from './../src/users/users.repository.js';
@@ -55,6 +57,9 @@ describe('Auth (integración)', () => {
   let users: InMemoryUsersRepository;
   let households: { items: unknown[]; create: ReturnType<typeof vi.fn> };
   let refreshSessions: InMemoryRefreshSessionsRepository;
+  /** Desfase del reloj de sesión: permite salir de la ventana de gracia sin esperar. */
+  let clockOffsetMs = 0;
+  const clock: AuthClock = { now: () => new Date(Date.now() + clockOffsetMs) };
 
   beforeAll(async () => {
     users = new InMemoryUsersRepository();
@@ -76,6 +81,8 @@ describe('Auth (integración)', () => {
       .useValue(households)
       .overrideProvider(RefreshSessionsRepository)
       .useValue(refreshSessions)
+      .overrideProvider(AUTH_CLOCK)
+      .useValue(clock)
       .compile();
 
     app = moduleFixture.createNestApplication<NestFastifyApplication>(new FastifyAdapter());
@@ -85,6 +92,7 @@ describe('Auth (integración)', () => {
   });
 
   beforeEach(() => {
+    clockOffsetMs = 0;
     users.users.length = 0;
     households.items.length = 0;
     households.create.mockClear();
@@ -157,7 +165,7 @@ describe('Auth (integración)', () => {
     expect(refreshSessions.sessions).toHaveLength(2);
   });
 
-  it('reutilizar un refresh token revoca la familia completa', async () => {
+  it('reutilizar un refresh token pasada la ventana de gracia revoca la familia completa', async () => {
     const registered = await register();
     const firstRefresh = cookieValue(responseCookies(registered), 'refresh_token');
 
@@ -167,6 +175,8 @@ describe('Auth (integración)', () => {
       .set('X-CSRF-Token', CSRF_TOKEN)
       .set('Cookie', cookieHeader(['refresh_token', firstRefresh]))
       .expect(204);
+
+    clockOffsetMs = REFRESH_ROTATION_GRACE_MS + 1;
 
     const reused = await request(app.getHttpServer() as App)
       .post('/api/auth/refresh')
@@ -189,7 +199,7 @@ describe('Auth (integración)', () => {
     expect((afterReuse.body as ErrorResponse).error.code).toBe('UNAUTHORIZED');
   });
 
-  it('dos refresh concurrentes con el mismo token no emiten dos sesiones válidas', async () => {
+  it('dos refresh concurrentes con el mismo token emiten dos sucesores de la misma familia', async () => {
     const registered = await register();
     const token = cookieValue(responseCookies(registered), 'refresh_token');
 
@@ -206,9 +216,16 @@ describe('Auth (integración)', () => {
         .set('Cookie', cookieHeader(['refresh_token', token])),
     ]);
 
-    const statuses = [a.status, b.status].sort();
-    expect(statuses).toEqual([204, 401]);
-    expect(refreshSessions.sessions.every((session) => session.revokedAt !== null)).toBe(true);
+    expect([a.status, b.status]).toEqual([204, 204]);
+
+    const successors = [a, b].map((response) =>
+      cookieValue(responseCookies(response), 'refresh_token'),
+    );
+
+    expect(new Set([token, ...successors]).size).toBe(3);
+    expect(refreshSessions.sessions).toHaveLength(3);
+    expect(new Set(refreshSessions.sessions.map((session) => session.familyId)).size).toBe(1);
+    expect(refreshSessions.sessions.every((session) => session.revokedAt === null)).toBe(true);
   });
 
   it('logout revoca la familia actual y el refresh deja de funcionar', async () => {
