@@ -2,99 +2,63 @@
 
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { currentWeekStart } from '@/lib/week';
+import { apiFetch } from '@/server/api';
+import { authRequestHeaders, saveSessionCookies } from '@/server/auth-session';
+import { requireHousehold } from '@/server/households';
+import { failedAuthState, type AuthFormState } from './auth-form-state';
 
 const API_BASE = '/api/auth';
 
-export async function loginAction(
-  prevState: {
-    status: 'idle' | 'pending' | 'success' | 'error';
-    email: string;
-    fieldErrors: Record<string, string>;
-  },
-  formData: FormData,
-) {
-  const email = formData.get('email') as string | null;
+function readField(formData: FormData, name: string): string {
+  const value = formData.get(name);
 
-  const response = await fetch(`${API_BASE}/login`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ email }),
-    credentials: 'include',
+  return typeof value === 'string' ? value : '';
+}
+
+/** Guarda las cookies de la sesión recién abierta y lleva al plan de la semana del hogar. */
+async function enterApp(response: Response): Promise<never> {
+  await saveSessionCookies(response);
+
+  const household = await requireHousehold();
+
+  redirect(`/plan/${currentWeekStart(new Date(), household.timeZone)}`);
+}
+
+export async function loginAction(
+  _previous: AuthFormState,
+  formData: FormData,
+): Promise<AuthFormState> {
+  const email = readField(formData, 'email');
+  const result = await apiFetch.POST('/api/auth/login', {
+    // El contrato todavía declara los DTOs vacíos; la API valida el cuerpo.
+    body: { email, password: readField(formData, 'password') } as never,
+    headers: await authRequestHeaders(),
   });
 
-  const data = await response.json();
-
-  if (!response.ok) {
-    return {
-      status: 'error',
-      email: email || '',
-      fieldErrors: data.error?.details || {
-        email: data.error?.message || 'Credenciales inválidas',
-      },
-    };
+  if (!result.response.ok) {
+    return failedAuthState(result.error, 'No se pudo iniciar sesión', { email });
   }
 
-  const cookieStore = await cookies();
-  const setCookieHeader = response.headers.get('set-cookie');
-  if (setCookieHeader) {
-    const cookiesArray = Array.isArray(setCookieHeader) ? setCookieHeader : [setCookieHeader];
-
-    for (const cookie of cookiesArray) {
-      cookieStore.set(cookie.split(';')[0].split('=')[0], cookie.split('=').slice(1).join('='));
-    }
-  }
-
-  redirect('/');
+  return enterApp(result.response);
 }
 
 export async function registerAction(
-  prevState: {
-    status: 'idle' | 'pending' | 'success' | 'error';
-    name: string;
-    email: string;
-    fieldErrors: Record<string, string>;
-  },
+  _previous: AuthFormState,
   formData: FormData,
-) {
-  const name = formData.get('name') as string | null;
-  const email = formData.get('email') as string | null;
-
-  const response = await fetch(`${API_BASE}/register`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ name, email }),
-    credentials: 'include',
+): Promise<AuthFormState> {
+  const email = readField(formData, 'email');
+  const displayName = readField(formData, 'displayName');
+  const result = await apiFetch.POST('/api/auth/register', {
+    body: { email, displayName, password: readField(formData, 'password') } as never,
+    headers: await authRequestHeaders(),
   });
 
-  const data = await response.json();
-
-  if (!response.ok) {
-    return {
-      status: 'error',
-      name: name || '',
-      email: email || '',
-      fieldErrors: data.error?.details || {
-        name: data.error?.message || 'Error de registro',
-        email: data.error?.message || 'Error de registro',
-      },
-    };
+  if (!result.response.ok) {
+    return failedAuthState(result.error, 'No se pudo crear la cuenta', { email, displayName });
   }
 
-  const cookieStore = await cookies();
-  const setCookieHeader = response.headers.get('set-cookie');
-  if (setCookieHeader) {
-    const cookiesArray = Array.isArray(setCookieHeader) ? setCookieHeader : [setCookieHeader];
-
-    for (const cookie of cookiesArray) {
-      cookieStore.set(cookie.split(';')[0].split('=')[0], cookie.split('=').slice(1).join('='));
-    }
-  }
-
-  redirect('/');
+  return enterApp(result.response);
 }
 
 export async function logoutAction(
