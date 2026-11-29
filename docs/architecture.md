@@ -433,20 +433,43 @@ están definidos en `packages/contracts/src/errors.ts` como `ERROR_CODES`:
 - `NOT_FOUND` (404): recurso (hogar, receta, lista, etc.) no existe.
 - `CONFLICT` (409): operación que viola restricciones de negocio (ej. el último
   miembro no puede salir del hogar).
-- `RATE_LIMITED` (429): reservado para el limitador de peticiones; hoy no hay ninguno
-  activo, así que se caracteriza mediante `AllExceptionsFilter`.
+- `RATE_LIMITED` (429): límite de peticiones superado (ver
+  [Limitación de peticiones](#limitación-de-peticiones)).
 - `INTERNAL_ERROR` (500): excepción inesperada; también se caracteriza mediante
   `AllExceptionsFilter`.
 
 La caracterización de estos códigos en `backend/test/characterization.e2e-spec.ts`
 cubre los 6 primeros mediante peticiones e2e reales, y los dos últimos (`RATE_LIMITED`
-y `INTERNAL_ERROR`) a través del filtro de excepciones global, ya que ninguna ruta
-los produce directamente hoy por día (el throttler no está importado en `AppModule`).
+y `INTERNAL_ERROR`) a través del filtro de excepciones global. El 429 de las rutas reales
+se prueba en `backend/test/auth-rate-limit.spec.ts`.
 
 - `IMPORT_FAILED` no viaja en el sobre HTTP: es un estado de trabajo de importación
   y se publica por Socket.IO (`import.failed`).
 
 - Para ver los snapshots generados: `test/__snapshots__/characterization.e2e-spec.ts.snap`.
+
+## Limitación de peticiones
+
+`@nestjs/throttler` con los contadores en Redis (`src/rate-limit`), así que el límite es
+global entre réplicas. No hay guard global: solo están limitadas estas rutas.
+
+| Ruta                     | Se cuenta por      | Límite       |
+| ------------------------ | ------------------ | ------------ |
+| `POST /api/auth/login`   | IP del cliente     | 5 por minuto |
+| `POST /api/auth/login`   | email normalizado  | 5 por minuto |
+| `POST /api/auth/refresh` | familia de refresh | 30 por hora  |
+
+- Al superarlo se responde **429** `RATE_LIMITED` con `Retry-After`, y la clave queda
+  bloqueada durante una ventana completa.
+- Cuentan todos los intentos, también los correctos. El límite por email permite que un
+  tercero bloquee temporalmente el login de una cuenta; es el coste de frenar la fuerza
+  bruta repartida entre muchas IP.
+- El refresh se cuenta por familia porque el middleware de Next llama desde el servidor y
+  muchas personas comparten IP. Un token desconocido se cuenta por IP. Ante un 429, el
+  middleware conserva las cookies.
+- La IP sale de `X-Forwarded-For` solo si la petición llega desde la red de `TRUST_PROXY`.
+- Si Redis no responde, login y refresh fallan con 500 en lugar de quedar sin límite.
+- Pendiente: importaciones (por hogar) y escrituras (por usuario).
 
 ## Salud y dependencias
 

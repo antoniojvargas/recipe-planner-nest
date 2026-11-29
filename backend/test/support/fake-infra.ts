@@ -17,6 +17,7 @@ export interface InfraFakes {
   redis: {
     status: string;
     ping: () => Promise<unknown>;
+    eval: () => Promise<unknown>;
     quit: ReturnType<typeof vi.fn>;
     disconnect: ReturnType<typeof vi.fn>;
   };
@@ -58,6 +59,8 @@ export function createInfraFakes({
     redis: {
       status: 'ready',
       ping,
+      // Respuesta del script del throttler: una petición dentro del límite.
+      eval: () => Promise.resolve([1, 60_000, 0, 0]),
       quit: vi.fn().mockResolvedValue('OK'),
       disconnect: vi.fn(),
     },

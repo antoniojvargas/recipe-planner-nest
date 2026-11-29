@@ -54,6 +54,7 @@ describe('Auth: sesión (e2e)', () => {
     create: vi.fn().mockResolvedValue({}),
     claimForRotation: vi.fn(),
     findByTokenHash: vi.fn(),
+    findFamilyId: vi.fn().mockResolvedValue(null),
     revokeFamily: vi.fn().mockResolvedValue(undefined),
     revokeAllForUser: vi.fn().mockResolvedValue(undefined),
     withTransaction: vi.fn(async (work: (session: unknown) => Promise<unknown>) =>

@@ -68,6 +68,16 @@ export class RefreshSessionsRepository {
       .exec();
   }
 
+  /** Familia del token, esté vivo o no; la usa el límite de peticiones del refresh. */
+  async findFamilyId(tokenHash: string): Promise<string | null> {
+    const session = await this.sessionModel
+      .findOne({ tokenHash }, { familyId: 1 })
+      .lean<Pick<RefreshSession, 'familyId'>>()
+      .exec();
+
+    return session?.familyId ?? null;
+  }
+
   /** Lee la fila para clasificar por qué no se pudo consumir (usada, revocada o caducada). */
   async findByTokenHash(tokenHash: string, session: ClientSession): Promise<RefreshSession | null> {
     return this.sessionModel.findOne({ tokenHash }).session(session).lean<RefreshSession>().exec();
