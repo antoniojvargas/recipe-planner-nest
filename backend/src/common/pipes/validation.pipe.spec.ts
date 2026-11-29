@@ -58,7 +58,7 @@ describe('createValidationPipe', () => {
     expect(result).toBeInstanceOf(CreateRecipeDto);
     expect(result.servings).toBe(4);
     expect(result.ingredients[0]).toBeInstanceOf(IngredientDto);
-    expect(result.ingredients[0].quantity).toBe(500);
+    expect(result.ingredients[0]?.quantity).toBe(500);
   });
 
   it('rechaza una propiedad que no está en el DTO', async () => {

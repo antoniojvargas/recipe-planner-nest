@@ -51,8 +51,8 @@ describe('GET /api/health (e2e)', () => {
       status: 'down',
       message: 'Connection is closed.',
     });
-    expect(body.details.mongo.status).toBe('up');
-    expect(body.details.storage.status).toBe('up');
+    expect(body.details.mongo?.status).toBe('up');
+    expect(body.details.storage?.status).toBe('up');
   });
 
   it('responde 503 cuando una dependencia supera el timeout de 2 s', async () => {
@@ -79,6 +79,6 @@ describe('GET /api/health (e2e)', () => {
       .expect(503);
     const body = response.body as HealthBody;
 
-    expect(body.error.mongo.status).toBe('down');
+    expect(body.error.mongo?.status).toBe('down');
   });
 });

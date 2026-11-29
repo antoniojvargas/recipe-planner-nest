@@ -58,7 +58,7 @@ function cookieValue(cookies: string[], name: string): string | undefined {
 
   const [pair] = cookie.split(';');
 
-  return pair.slice(name.length + 1);
+  return pair?.slice(name.length + 1);
 }
 
 function authedCookies(accessToken: string | undefined): string[] {
@@ -244,7 +244,7 @@ describe('Salas de /realtime (e2e)', () => {
   it('al unirse a un hogar, entran en su sala todos los sockets abiertos del usuario', async () => {
     const anaToken = await register('ana@example.com', 'Ana');
     const beaToken = await register('bea@example.com', 'Bea');
-    const [householdId] = allHouseholdIds();
+    const [householdId = ''] = allHouseholdIds();
 
     const code = await invite(householdId, anaToken);
     const first = await connect(beaToken);
@@ -262,7 +262,7 @@ describe('Salas de /realtime (e2e)', () => {
   it('al salir de un hogar, sus sockets salen de la sala y conservan la de su propio hogar', async () => {
     const anaToken = await register('ana@example.com', 'Ana');
     const beaToken = await register('bea@example.com', 'Bea');
-    const [anaHouseholdId, beaOwnHouseholdId] = allHouseholdIds();
+    const [anaHouseholdId = '', beaOwnHouseholdId] = allHouseholdIds();
 
     const code = await invite(anaHouseholdId, anaToken);
     await join(code, beaToken);
@@ -288,7 +288,7 @@ describe('Salas de /realtime (e2e)', () => {
   it('si el propietario sale, el miembro más antiguo pasa a ser propietario', async () => {
     const anaToken = await register('ana@example.com', 'Ana');
     const beaToken = await register('bea@example.com', 'Bea');
-    const [householdId] = allHouseholdIds();
+    const [householdId = ''] = allHouseholdIds();
 
     const code = await invite(householdId, anaToken);
     await join(code, beaToken);
@@ -313,7 +313,7 @@ describe('Salas de /realtime (e2e)', () => {
 
   it('el último miembro no puede salir del hogar', async () => {
     const token = await register('ana@example.com', 'Ana');
-    const [householdId] = allHouseholdIds();
+    const [householdId = ''] = allHouseholdIds();
 
     const response = await request(app.getHttpServer() as App)
       .post(`/api/households/${householdId}/leave`)

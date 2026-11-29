@@ -21,7 +21,7 @@ function dimensionOf(unit: Unit): UnitDimension {
 
 function fromBase(qtyBase: number, dimension: UnitDimension): { qty: number; unit: Unit } {
   const candidates = unitsOfDimension(dimension);
-  let bestUnit = candidates[0];
+  let bestUnit = candidates[0]!;
   let bestFactor = UNITS[bestUnit].factor;
   let bestQty = qtyBase / bestFactor;
 

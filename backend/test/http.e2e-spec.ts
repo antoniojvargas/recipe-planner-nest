@@ -82,7 +82,7 @@ describe('HTTP: CORS, cabeceras y cookies (e2e)', () => {
       expect(response.headers['access-control-allow-origin']).toBe(FRONTEND_ORIGIN);
       expect(response.headers['access-control-allow-credentials']).toBe('true');
       expect(response.headers['access-control-allow-methods']).toContain('POST');
-      expect(response.headers['access-control-allow-headers'].toLowerCase()).toContain(
+      expect(response.headers['access-control-allow-headers']?.toLowerCase()).toContain(
         'content-type',
       );
       expect(response.headers['access-control-max-age']).toBe('43200');

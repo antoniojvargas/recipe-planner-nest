@@ -31,15 +31,16 @@ function parseNumber(value: string): number {
   // Caso: "1 1/2" → 1.5
   const fractionMatch = /^(\d+)\s+(\d+\/\d+)$/.exec(trimmed);
   if (fractionMatch) {
-    const whole = parseInt(fractionMatch[1], 10);
-    const [num, den] = fractionMatch[2].split('/').map(Number);
-    return whole + num / den;
+    const [, whole = '', fraction = ''] = fractionMatch;
+    const [num = NaN, den = NaN] = fraction.split('/').map(Number);
+    return parseInt(whole, 10) + num / den;
   }
 
   // Caso: "1/2" → 0.5
   const simpleFraction = /^(\d+)\/(\d+)$/.exec(trimmed);
   if (simpleFraction) {
-    return parseInt(simpleFraction[1], 10) / parseInt(simpleFraction[2], 10);
+    const [, num = '', den = ''] = simpleFraction;
+    return parseInt(num, 10) / parseInt(den, 10);
   }
 
   // Caso: decimal puro
@@ -75,12 +76,12 @@ function normalizeUnit(raw: string): { unit: Unit; original: string; note?: stri
     pinch: 'pinch',
   };
   if (trimmed in symbolMap) {
-    return { unit: symbolMap[trimmed], original: raw };
+    return { unit: symbolMap[trimmed]!, original: raw };
   }
 
   // 3. Unidades simbólicas mapeadas (pizca, taza, etc.)
   if (trimmed in SYMBOLIC_UNITS) {
-    return { unit: SYMBOLIC_UNITS[trimmed], original: raw };
+    return { unit: SYMBOLIC_UNITS[trimmed]!, original: raw };
   }
 
   // 4. Si no coincide con nada del catálogo, devolver el original y poner note
@@ -101,7 +102,7 @@ export interface ParsedIngredient {
   /** Nombre del ingrediente. */
   name: string;
   /** Texto original de la unidad, si no se reconoció totalmente. */
-  note?: string;
+  note?: string | undefined;
 }
 
 /** Parsea una string de ingrediente como "400 g de arroz" o "1 1/2 tazas de harina". */
@@ -143,7 +144,7 @@ export function parseIngredient(text: string): ParsedIngredient {
   }
 
   if (quantityMatch) {
-    const rawQuantity = quantityMatch[1];
+    const [, rawQuantity = ''] = quantityMatch;
     const remaining = trimmed.slice(rawQuantity.length).trim();
     // Ahora en 'remaining' tenemos lo que sigue: "g de arroz", "tazas de harina", etc.
     // Patrón para desglosar: cantidad unidad [de] nombre
@@ -151,9 +152,9 @@ export function parseIngredient(text: string): ParsedIngredient {
     const caseAMatch = caseAPattern.exec(remaining);
 
     if (caseAMatch) {
-      const unitCandidate = caseAMatch[1].trim(); // la posible unidad
-      const hasDe = caseAMatch[2] !== undefined;
-      const name = caseAMatch[3].trim(); // el nombre después de "de" o directo
+      const [, rawUnit = '', , rawName = ''] = caseAMatch;
+      const unitCandidate = rawUnit.trim(); // la posible unidad
+      const name = rawName.trim(); // el nombre después de "de" o directo
 
       // Parsear la cantidad (puede ser "1", "1/2", "1 1/2")
       const quantity = parseNumber(rawQuantity);
@@ -170,7 +171,7 @@ export function parseIngredient(text: string): ParsedIngredient {
       }
       // 2. ¿Es un nombre simbólico (pizca, taza, etc.)?
       else if (candidateLower in SYMBOLIC_UNITS) {
-        unit = SYMBOLIC_UNITS[candidateLower];
+        unit = SYMBOLIC_UNITS[candidateLower]!;
         unitNote = undefined;
       }
       // 3. ¿normalizeUnit puede identificar la unidad?
@@ -207,8 +208,8 @@ export function parseIngredient(text: string): ParsedIngredient {
   const caseBMatch = /^(\d+(?:\s+\d+\/\d+)?)\s+(.+)$/.exec(trimmed);
 
   if (caseBMatch) {
-    const rawQuantity = caseBMatch[1];
-    const name = caseBMatch[2].trim();
+    const [, rawQuantity = '', rawName = ''] = caseBMatch;
+    const name = rawName.trim();
     const quantity = parseNumber(rawQuantity);
 
     // Intentar detectar si el nombre contiene una unidad reconocida al final
@@ -219,7 +220,7 @@ export function parseIngredient(text: string): ParsedIngredient {
 
     // Revisar desde la última palabra hacia atrás
     for (let i = words.length - 1; i >= 0; i--) {
-      const { unit: u, note: n } = normalizeUnit(words[i].toLowerCase());
+      const { unit: u, note: n } = normalizeUnit(words[i]!.toLowerCase());
       if (u && u !== 'unit') {
         detectedUnit = u;
         noteFromUnit = n;
@@ -259,10 +260,10 @@ export function extractRecipeFromJsonLd(html: string): {
   success: boolean;
   recipe: {
     title: string;
-    description?: string;
-    yield?: string;
-    prepMinutes?: number;
-    cookMinutes?: number;
+    description?: string | undefined;
+    yield?: string | undefined;
+    prepMinutes?: number | undefined;
+    cookMinutes?: number | undefined;
     ingredients: ParsedIngredient[];
     steps: string[];
   } | null;
@@ -367,10 +368,10 @@ export function extractRecipeFromMicrodata(html: string): {
   success: boolean;
   recipe: {
     title: string;
-    description?: string;
-    yield?: string;
-    prepMinutes?: number;
-    cookMinutes?: number;
+    description?: string | undefined;
+    yield?: string | undefined;
+    prepMinutes?: number | undefined;
+    cookMinutes?: number | undefined;
     ingredients: ParsedIngredient[];
     steps: string[];
   } | null;
@@ -385,20 +386,20 @@ export function extractRecipeFromMicrodata(html: string): {
       return { success: false, recipe: null };
     }
 
-    const containerContent = containerMatch[1];
+    const [, containerContent = ''] = containerMatch;
 
     // Extraer nombre (puede estar en span o meta con itemprop="name")
     // Los tags <meta> son auto-cerrados, por lo que hay que capturarlos distinto
     const metaMatch = /<meta[^>]*itemprop="name"[^>]*content="([^"]*)"/i.exec(containerContent);
     const spanMatch = /<span[^>]*itemprop="name"[^>]*>([^<]*)<\/span>/i.exec(containerContent);
-    const title = metaMatch ? metaMatch[1] : spanMatch ? spanMatch[1] : 'Receta de microdata';
+    const title = metaMatch?.[1] ?? spanMatch?.[1] ?? 'Receta de microdata';
 
     // Extraer ingredientes (pueden estar en spans, divs o text nodes)
     const ingredientRegex = /<span\s+[^>]*itemprop="recipeIngredient"[^>]*>([^<]*)<\/span>/gi;
     const rawIngredients: string[] = [];
     let match: RegExpExecArray | null;
     while ((match = ingredientRegex.exec(containerContent)) !== null) {
-      rawIngredients.push(match[1].trim());
+      rawIngredients.push(match[1]!.trim());
     }
 
     // Si no se encontraron ingredientes en spans, buscar en text nodes con "g", "kg", etc.
@@ -420,7 +421,7 @@ export function extractRecipeFromMicrodata(html: string): {
     const rawSteps: string[] = [];
     let stepMatch: RegExpExecArray | null;
     while ((stepMatch = instructionRegex.exec(containerContent)) !== null) {
-      rawSteps.push(stepMatch[1].trim());
+      rawSteps.push(stepMatch[1]!.trim());
     }
 
     // Si no hay instrucciones en spans, buscar en parágrafos
@@ -461,10 +462,10 @@ export function extractRecipe(html: string): {
   success: boolean;
   recipe: {
     title: string;
-    description?: string;
-    yield?: string;
-    prepMinutes?: number;
-    cookMinutes?: number;
+    description?: string | undefined;
+    yield?: string | undefined;
+    prepMinutes?: number | undefined;
+    cookMinutes?: number | undefined;
     ingredients: ParsedIngredient[];
     steps: string[];
   } | null;

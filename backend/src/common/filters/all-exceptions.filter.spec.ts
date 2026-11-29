@@ -34,11 +34,11 @@ function createHarness(): FilterHarness {
 }
 
 function bodyOf(reply: ReturnType<typeof vi.fn>): ErrorResponse {
-  return reply.mock.calls[0][1] as ErrorResponse;
+  return reply.mock.calls[0]?.[1] as ErrorResponse;
 }
 
 function statusOf(reply: ReturnType<typeof vi.fn>): number {
-  return reply.mock.calls[0][2] as number;
+  return reply.mock.calls[0]?.[2] as number;
 }
 
 describe('AllExceptionsFilter', () => {

@@ -20,7 +20,7 @@ const ALLOWED_ORIGIN = 'http://localhost:3001';
 
 interface ConnectResult {
   connected: boolean;
-  code?: string;
+  code?: string | undefined;
 }
 
 /**

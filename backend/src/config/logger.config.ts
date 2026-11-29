@@ -26,16 +26,18 @@ export function createLoggerOptions(config: AppConfig): LoggerOptions {
         paths: ['req.headers.cookie', 'req.headers.authorization', 'res.headers["set-cookie"]'],
         censor: '[Redacted]',
       },
-      transport: isDevelopment
+      ...(isDevelopment
         ? {
-            target: 'pino-pretty',
-            options: {
-              singleLine: true,
-              translateTime: 'SYS:HH:mm:ss.l',
-              colorize: true,
+            transport: {
+              target: 'pino-pretty',
+              options: {
+                singleLine: true,
+                translateTime: 'SYS:HH:mm:ss.l',
+                colorize: true,
+              },
             },
           }
-        : undefined,
+        : {}),
     },
   };
 }

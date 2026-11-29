@@ -43,7 +43,7 @@ function cookieValue(cookies: string[], name: string): string | undefined {
 
   const [pair] = cookie.split(';');
 
-  return pair.slice(name.length + 1);
+  return pair?.slice(name.length + 1);
 }
 
 function authedCookies(accessToken: string | undefined): string[] {
@@ -136,7 +136,7 @@ describe('Imports (e2e)', () => {
 
     const response = await importRecipe(accessToken, householdId).expect(202);
     const body = response.body as ImportJobResponse;
-    const job = imports.jobs[0];
+    const job = imports.jobs[0]!;
 
     expect(body).toEqual({
       id: job._id.toString(),
@@ -147,7 +147,7 @@ describe('Imports (e2e)', () => {
     });
 
     expect(job.url).toBe(RECIPE_URL);
-    expect(job.createdBy.toString()).toBe(users.users[0]._id.toString());
+    expect(job.createdBy.toString()).toBe(users.users[0]?._id.toString());
 
     const jobId = importJobId(householdId, RECIPE_URL);
 

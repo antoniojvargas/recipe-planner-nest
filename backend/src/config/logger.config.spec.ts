@@ -39,7 +39,7 @@ describe('createLoggerOptions', () => {
   it('redacta cookies, Authorization y Set-Cookie', () => {
     const { stream, lines } = memoryStream();
     const options = createLoggerOptions(baseConfig);
-    const logger = pino({ redact: options.pinoHttp.redact, level: 'info' }, stream);
+    const logger = pino({ redact: options.pinoHttp.redact!, level: 'info' }, stream);
 
     logger.info(
       {

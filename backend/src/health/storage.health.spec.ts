@@ -17,10 +17,10 @@ describe('StorageHealthIndicator', () => {
 
     const result = await indicatorWith(send).check('storage', 1_000);
 
-    expect(result.storage.status).toBe('up');
+    expect(result.storage?.status).toBe('up');
     expect(send).toHaveBeenCalledOnce();
 
-    const command = send.mock.calls[0][0] as unknown;
+    const command = send.mock.calls[0]?.[0] as unknown;
 
     expect(command).toBeInstanceOf(HeadBucketCommand);
     expect((command as HeadBucketCommand).input).toEqual({ Bucket: 'recipes' });
@@ -42,7 +42,7 @@ describe('StorageHealthIndicator', () => {
 
     const result = await indicatorWith(hanging).check('storage', 10);
 
-    expect(result.storage.status).toBe('down');
-    expect(result.storage.message).toBe('timeout of 10ms exceeded');
+    expect(result.storage?.status).toBe('down');
+    expect(result.storage?.message).toBe('timeout of 10ms exceeded');
   });
 });

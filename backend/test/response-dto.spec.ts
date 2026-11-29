@@ -167,7 +167,7 @@ describe('DTOs de respuesta', () => {
     householdId = household._id.toString();
 
     // Los repositorios reales devuelven el campo de versión; los dobles lo imitan aquí.
-    Object.assign(users.users[0], { __v: 7 });
+    Object.assign(users.users[0]!, { __v: 7 });
     Object.assign(household, { __v: 7 });
   });
 
@@ -201,7 +201,7 @@ describe('DTOs de respuesta', () => {
   it('recipes: la respuesta de recetas no expone __v', async () => {
     const recipe = await recipes.create({
       householdId: new Types.ObjectId(householdId),
-      createdBy: new Types.ObjectId(users.users[0]._id),
+      createdBy: new Types.ObjectId(users.users[0]!._id),
       title: 'Paella',
       servings: 4,
     });

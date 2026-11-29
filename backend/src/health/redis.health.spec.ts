@@ -12,8 +12,8 @@ describe('RedisHealthIndicator', () => {
   it('marca Redis como up cuando PING responde', async () => {
     const result = await indicatorWith(vi.fn().mockResolvedValue('PONG')).pingCheck('redis', 1_000);
 
-    expect(result.redis.status).toBe('up');
-    expect(typeof result.redis.responseTime).toBe('number');
+    expect(result.redis?.status).toBe('up');
+    expect(typeof result.redis?.responseTime).toBe('number');
   });
 
   it('marca Redis como down con el mensaje del error cuando PING falla', async () => {
@@ -32,7 +32,7 @@ describe('RedisHealthIndicator', () => {
 
     const result = await indicatorWith(hanging).pingCheck('redis', 10);
 
-    expect(result.redis.status).toBe('down');
-    expect(result.redis.message).toBe('timeout of 10ms exceeded');
+    expect(result.redis?.status).toBe('down');
+    expect(result.redis?.message).toBe('timeout of 10ms exceeded');
   });
 });

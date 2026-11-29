@@ -36,7 +36,7 @@ function thumbnailJob(): Job<MediaJobData> {
   return jobOf(THUMBNAIL_JOB, { householdId, recipeId, key });
 }
 
-function deletionJob(keys = imageObjectKeys(key)): Job<MediaJobData> {
+function deletionJob(keys: string[] = imageObjectKeys(key)): Job<MediaJobData> {
   return jobOf(DELETE_IMAGE_JOB, { householdId, recipeId, keys });
 }
 
@@ -127,10 +127,10 @@ describe('MediaProcessor', () => {
       for (const [index, width] of THUMBNAIL_WIDTHS.entries()) {
         const command = uploaded[index];
 
-        expect(command.input.Key).toBe(thumbnailKey(key, width));
-        expect(command.input.ContentType).toBe('image/webp');
+        expect(command?.input.Key).toBe(thumbnailKey(key, width));
+        expect(command?.input.ContentType).toBe('image/webp');
 
-        const output = await sharp(command.input.Body as Buffer).metadata();
+        const output = await sharp(command?.input.Body as Buffer).metadata();
 
         expect(output.format).toBe('webp');
         expect(output.width).toBe(width);

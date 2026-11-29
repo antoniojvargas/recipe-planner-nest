@@ -38,7 +38,7 @@ function cookieValue(cookies: string[], name: string): string | undefined {
 
   const [pair] = cookie.split(';');
 
-  return pair.slice(name.length + 1);
+  return pair?.slice(name.length + 1);
 }
 
 function cookieHeader(...pairs: [string, string | undefined][]): string[] {
@@ -242,7 +242,7 @@ describe('Auth (integración)', () => {
 
     const expired = await new SignJWT({ fid: familyId })
       .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
-      .setSubject(user._id.toString())
+      .setSubject(user!._id.toString())
       .setExpirationTime(Math.floor(Date.now() / 1_000) - 60)
       .sign(new TextEncoder().encode(process.env.JWT_ACCESS_SECRET));
 
