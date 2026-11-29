@@ -85,7 +85,11 @@ describe('ImportsProcessor', () => {
         source: expect.objectContaining({ url }) as unknown,
       }),
     );
-    expect(imports.markCompleted).toHaveBeenCalledWith(importId, recipeId?._id.toString());
+    expect(imports.markCompleted).toHaveBeenCalledWith(
+      householdId,
+      importId,
+      recipeId?._id.toString(),
+    );
     expect(publisher.publish).toHaveBeenCalledWith('import.finished', {
       householdId,
       importId,
@@ -100,6 +104,7 @@ describe('ImportsProcessor', () => {
 
     await expect(processor.process(job(2, 3))).rejects.toThrow('503');
     expect(imports.markFailed).toHaveBeenCalledWith(
+      householdId,
       importId,
       'IMPORT_FAILED',
       'La página respondió con el estado 503',

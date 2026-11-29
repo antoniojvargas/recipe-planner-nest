@@ -27,7 +27,7 @@ describe('setSessionCookies', () => {
       httpOnly: true,
       sameSite: 'lax',
       secure: false,
-      path: '/api/auth/refresh',
+      path: '/',
       maxAge: REFRESH_TOKEN_MAX_AGE_SECONDS,
     });
   });
@@ -61,7 +61,7 @@ describe('clearSessionCookies', () => {
       httpOnly: true,
       sameSite: 'lax',
       secure: false,
-      path: '/api/auth/refresh',
+      path: '/',
       maxAge: 0,
     });
   });
