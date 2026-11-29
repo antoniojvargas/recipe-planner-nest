@@ -1,0 +1,87 @@
+### Recipe Planner API - HTTP Requests with Cookies and CSRF
+
+@setup
+# Base URL for the API (development mode)
+BASE_URL=http://localhost:3000
+
+# Frontend origin for CSRF Origin check
+FRONTEND_URL=http://localhost:3001
+
+### 1. Login - Obtener sesión
+POST {{BASE_URL}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "antonio@example.com",
+  "password": "supersecret123"
+}
+
+### 2. Ver perfil del usuario
+GET {{BASE_URL}}/api/auth/me
+
+### 3. Crear un hogar (requiere CSRF token)
+POST {{BASE_URL}}/api/households
+Content-Type: application/json
+
+{
+  "name": "Casa de Antonio",
+  "timeZone": "Europe/Madrid"
+}
+# X-CSRF-Token: <valor_del_csrf_token de la respuesta del login>
+
+### 4. Unirse a un hogar con código
+POST {{BASE_URL}}/api/households/join
+Content-Type: application/json
+
+{
+  "code": "ABC123"
+}
+# X-CSRF-Token: <valor_del_csrf_token>
+
+### 5. Crear una receta en un hogar
+POST {{BASE_URL}}/api/households/{{householdId}}/recipes
+Content-Type: application/json
+
+{
+  "name": "Pollo al curry",
+  "description": "Una rica receta de pollo con especias",
+  "preparationTime": 30,
+  "cookingTime": 45,
+  "difficulty": "media",
+  "imageUrl": null
+}
+# X-CSRF-Token: <valor_del_csrf_token>
+
+### 6. Actualizar una receta (PATCH)
+PATCH {{BASE_URL}}/api/households/{{householdId}}/recipes/{{recipeId}}
+Content-Type: application/json
+
+{
+  "name": "Pollo al curry actualizado"
+}
+# X-CSRF-Token: <valor_del_csrf_token>
+
+### 7. Eliminar una receta
+DELETE {{BASE_URL}}/api/households/{{householdId}}/recipes/{{recipeId}}
+# X-CSRF-Token: <valor_del_csrf_token>
+
+### 8. Subir imagen de receta
+POST {{BASE_URL}}/api/media/upload-url
+Content-Type: application/json
+
+{
+  "filename": "recipe-image.jpg",
+  "mimeType": "image/jpeg"
+}
+# X-CSRF-Token: <valor_del_csrf_token>
+
+### 9. Cerrar sesión
+POST {{BASE_URL}}/api/auth/logout
+# X-CSRF-Token: <valor_del_csrf_token>
+
+### Notas sobre el flujo de trabajo
+# Flujo completo:
+# 1. Ejecutar el login - esto establece las cookies httpOnly (access_token, refresh_token)
+# 2. La respuesta incluye la cookie csrf_token (no httpOnly, legible por JS)
+# 3. Todas las peticiones mutantes deben incluir X-CSRF-Token con el valor de la cookie csrf_token
+# 4. El guard CsrfGuard valida: Origin = http://localhost:3001 y cookie csrf_token = header X-CSRF-Token
