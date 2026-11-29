@@ -9,6 +9,9 @@ x-backend-environment: &backend-environment
   NODE_ENV: test
   PORT: '3000'
   APP_ENV: test
+  # Next reenvía la IP del cliente en el login. Se confía en cualquier rango privado porque la
+  # subred de Docker varía entre máquinas y esta pila solo sirve para pruebas.
+  TRUST_PROXY: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
   LOG_LEVEL: info
   MONGO_URL: mongodb://mongo:27017/recipes-e2e?replicaSet=rs0
   REDIS_URL: redis://redis:6379

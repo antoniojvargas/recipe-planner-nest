@@ -468,6 +468,9 @@ global entre réplicas. No hay guard global: solo están limitadas estas rutas.
   muchas personas comparten IP. Un token desconocido se cuenta por IP. Ante un 429, el
   middleware conserva las cookies.
 - La IP sale de `X-Forwarded-For` solo si la petición llega desde la red de `TRUST_PROXY`.
+  Next hace el login desde el servidor y reenvía esa cabecera, así que la subred de Docker
+  que comparten Caddy, Next y la API tiene que estar en `TRUST_PROXY`; si no, todas las
+  personas comparten el mismo cupo por IP.
 - Si Redis no responde, login y refresh fallan con 500 en lugar de quedar sin límite.
 - Pendiente: importaciones (por hogar) y escrituras (por usuario).
 
@@ -961,22 +964,23 @@ petición que ve el Server Component como la respuesta que recibe el navegador.
 La intención del proyecto era concentrar los formularios simples en Server Actions, pero **hoy
 ese no es el patrón dominante**. Conviene distinguir los tres caminos que conviven:
 
-- **Formularios de autenticación.** `src/app/(auth)/login/page.tsx` y `register/page.tsx` son
-  `<form action="/api/auth/login" method="POST">` nativos: el navegador hace el POST al rewrite
-  `/api` de Next y la API devuelve las cookies. No pasan por una Server Action ni por `apiFetch`.
-  Existe `src/app/(auth)/actions.tsx` con `'use server'` y `loginAction`/`registerAction`, pero
-  **no está conectado a esas páginas**: usa una URL relativa desde el servidor, no envía la
-  cabecera CSRF y copia `set-cookie` sin atributos. Es código heredado, no el flujo real.
+- **Formularios de autenticación.** `src/app/(auth)/login/page.tsx` y `register/page.tsx` usan
+  `useActionState` con las Server Actions `loginAction` y `registerAction`
+  (`src/app/(auth)/actions.tsx`), así que funcionan también sin JavaScript. La acción llama a la
+  API con `apiFetch`; `src/server/auth-session.ts` crea la cookie `csrf_token` si falta, reenvía
+  la IP del cliente y copia las cookies de sesión con sus atributos. Al entrar redirige al plan de
+  la semana del hogar. `logoutAction` y `logoutAllAction` siguen sin conectar a ninguna pantalla
+  y no envían CSRF: son código heredado.
 - **Mutaciones desde el navegador con TanStack Query.** Despensa, plan y lista usan
   `src/lib/api-client.ts` con `useMutation`: reintentan una vez tras el refresh y leen
   `csrf_token` para la cabecera `X-CSRF-Token`. Son las que hacen optimismo y reconciliación.
 - **Capa de servidor para lecturas.** `apiFetch` también sabe mutar (añade `Origin`,
-  `csrf_token` y `X-CSRF-Token`), pero no hay `useActionState`, `revalidatePath` ni
-  `revalidateTag` en el frontend: las pantallas vuelven a pedir datos al navegar.
+  `csrf_token` y `X-CSRF-Token`) y lo usan las acciones de autenticación. No hay
+  `revalidatePath` ni `revalidateTag` en el frontend: las pantallas vuelven a pedir datos al
+  navegar.
 
 La frontera con el cliente es deliberada: si una interacción necesita respuesta inmediata,
-deshacer un cambio o escuchar a otros miembros, no va por una acción de servidor. Unificar los
-formularios de autenticación con `apiFetch` + `cookies().set` es deuda pendiente.
+deshacer un cambio o escuchar a otros miembros, no va por una acción de servidor.
 
 ### Client Components: partes interactivas en vivo
 
