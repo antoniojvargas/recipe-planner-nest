@@ -12,6 +12,8 @@ type SessionCookie = (typeof SESSION_COOKIES)[number];
  * segundos restantes acabaría llamando a la API con un token ya vencido.
  */
 const EXPIRY_SKEW_SECONDS = 30;
+/** Igual que la API: la cookie CSRF se renueva con cada refresh para que no caduque antes. */
+const CSRF_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 
 const REQUEST_ID_HEADER = 'x-request-id';
 const CSRF_HEADER = 'x-csrf-token';
@@ -129,7 +131,8 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
 
   const baseUrl = apiInternalUrl();
   const origin = frontendUrl();
-  const csrfToken = request.cookies.get('csrf_token')?.value;
+  // Sin cookie CSRF el refresh respondería 403 y se perdería una sesión válida.
+  const csrfToken = request.cookies.get('csrf_token')?.value || crypto.randomUUID();
   const requestId = request.headers.get(REQUEST_ID_HEADER) ?? crypto.randomUUID();
 
   if (baseUrl === null || origin === null || accessToken === undefined) {
@@ -143,12 +146,9 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
       method: 'POST',
       headers: {
         accept: 'application/json',
-        cookie: [
-          `refresh_token=${refreshToken}`,
-          ...(csrfToken === undefined ? [] : [`csrf_token=${csrfToken}`]),
-        ].join('; '),
+        cookie: `refresh_token=${refreshToken}; csrf_token=${csrfToken}`,
         origin,
-        [CSRF_HEADER]: csrfToken ?? '',
+        [CSRF_HEADER]: csrfToken,
         [REQUEST_ID_HEADER]: requestId,
       },
       cache: 'no-store',
@@ -174,8 +174,19 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
     return response;
   }
 
-  const updates = new Map<string, string | null>();
-  const renewedCookies: ParsedCookie[] = [];
+  const updates = new Map<string, string | null>([['csrf_token', csrfToken]]);
+  const renewedCookies: ParsedCookie[] = [
+    {
+      name: 'csrf_token',
+      value: csrfToken,
+      options: {
+        path: '/',
+        sameSite: 'lax',
+        secure: request.headers.get('x-forwarded-proto') === 'https',
+        maxAge: CSRF_MAX_AGE_SECONDS,
+      },
+    },
+  ];
 
   for (const header of setCookieHeaders(refreshResponse.headers)) {
     const cookie = parseSetCookie(header);

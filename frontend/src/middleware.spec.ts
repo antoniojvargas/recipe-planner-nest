@@ -194,6 +194,28 @@ describe('middleware', () => {
     expect(response.headers.get('x-middleware-request-x-middleware-refreshed')).toBe('1');
   });
 
+  it('crea la cookie CSRF si ha caducado, en lugar de perder la sesión', async () => {
+    const fetchMock = vi.fn((_url: string, _init: RequestInit) =>
+      Promise.resolve(refreshResponse()),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const response = await middleware(
+      requestWithCookies({
+        access_token: jwtWithExp(NOW_SECONDS - 10),
+        refresh_token: 'refresh-token',
+      }),
+    );
+
+    const sent = new Headers(fetchMock.mock.calls[0]?.[1].headers);
+    const token = sent.get('x-csrf-token') ?? '';
+
+    expect(token).not.toBe('');
+    expect(sent.get('cookie')).toContain(`csrf_token=${token}`);
+    expect(response.headers.getSetCookie().join('|')).toContain(`csrf_token=${token}; Path=/;`);
+    expect(response.headers.get('x-middleware-request-cookie')).toContain(`csrf_token=${token}`);
+  });
+
   it('renueva una sola vez por petición aunque el middleware se ejecute dos veces', async () => {
     const fetchMock = vi.fn(() => Promise.resolve(refreshResponse()));
     vi.stubGlobal('fetch', fetchMock);
